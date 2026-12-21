@@ -31,11 +31,11 @@ public interface StringInstructionsApi extends AutoCloseable
      *     Hashcodes that do not match a string in the project are silently skipped.
      * </p>
      *
-     * @param projectId the project identifier
-     * @param command   the string hashcodes and the instruction text to add to them
+     * @param projectUid the project identifier
+     * @param command    the string hashcodes and the instruction text to add to them
      * @return empty data on success
      */
     @POST
-    @Path("/projects/{projectId}/strings/bulk-instructions")
-    EmptyData bulkCreateInstructions(@PathParam("projectId") String projectId, BulkCreateInstructionsCommandPTO command);
+    @Path("/projects/{projectUid}/strings/bulk-instructions")
+    EmptyData bulkCreateInstructions(@PathParam("projectUid") String projectUid, BulkCreateInstructionsCommandPTO command);
 }

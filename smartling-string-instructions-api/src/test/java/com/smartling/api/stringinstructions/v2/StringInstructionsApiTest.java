@@ -25,7 +25,7 @@ import static org.junit.Assert.assertThrows;
 
 public class StringInstructionsApiTest
 {
-    private static final String PROJECT_ID = "a1b2c3d4e";
+    private static final String PROJECT_UID = "a1b2c3d4e";
     private static final String HASHCODE_1 = "1756c52b143867ba428c03fbcfca9697";
     private static final String HASHCODE_2 = "2867d63c254978cb539d14fcdb5a7708";
     private static final String INSTRUCTION_TEXT = "Keep the product name in English.";
@@ -72,12 +72,12 @@ public class StringInstructionsApiTest
         final BulkCreateInstructionsCommandPTO command =
             new BulkCreateInstructionsCommandPTO(Arrays.asList(HASHCODE_1, HASHCODE_2), INSTRUCTION_TEXT);
 
-        final EmptyData result = stringInstructionsApi.bulkCreateInstructions(PROJECT_ID, command);
+        final EmptyData result = stringInstructionsApi.bulkCreateInstructions(PROJECT_UID, command);
 
         final RecordedRequest request = mockWebServer.takeRequest();
         assertNotNull(result);
         assertEquals("POST", request.getMethod());
-        assertEquals("/string-instructions-api/v2/projects/" + PROJECT_ID + "/strings/bulk-instructions", request.getPath());
+        assertEquals("/string-instructions-api/v2/projects/" + PROJECT_UID + "/strings/bulk-instructions", request.getPath());
         assertEquals(
             "{\"stringHashcodes\":[\"" + HASHCODE_1 + "\",\"" + HASHCODE_2 + "\"],\"instructionText\":\"" + INSTRUCTION_TEXT + "\"}",
             request.getBody().readUtf8()
@@ -93,7 +93,7 @@ public class StringInstructionsApiTest
 
         final ValidationErrorException exception = assertThrows(
             ValidationErrorException.class,
-            () -> stringInstructionsApi.bulkCreateInstructions(PROJECT_ID, command)
+            () -> stringInstructionsApi.bulkCreateInstructions(PROJECT_UID, command)
         );
 
         assertEquals(ResponseCode.VALIDATION_ERROR, exception.getResponseCode());
