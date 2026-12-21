@@ -1,6 +1,7 @@
 package com.smartling.api.files.v2;
 
 import com.github.tomakehurst.wiremock.junit.WireMockRule;
+import com.smartling.api.files.v2.exceptions.UploadNotFoundException;
 import com.smartling.api.files.v2.pto.DownloadTranslationPTO;
 import com.smartling.api.files.v2.pto.FileItemPTO;
 import com.smartling.api.files.v2.pto.FileLocaleStatusResponse;
@@ -13,6 +14,8 @@ import com.smartling.api.files.v2.pto.RecentlyPublishedFileItemPTO;
 import com.smartling.api.files.v2.pto.RetrievalType;
 import com.smartling.api.files.v2.pto.UploadFilePTO;
 import com.smartling.api.files.v2.pto.UploadFileResponse;
+import com.smartling.api.files.v2.pto.UploadResponse;
+import com.smartling.api.files.v2.pto.UploadStatus;
 import com.smartling.api.files.v2.resteasy.ext.TranslatedFileMultipart;
 import com.smartling.api.v2.client.ClientConfiguration;
 import com.smartling.api.v2.client.DefaultClientConfiguration;
@@ -51,15 +54,19 @@ import static org.jboss.resteasy.plugins.providers.multipart.MultipartConstants.
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.fail;
 
 public class FilesApiTest
 {
     private final static SimpleDateFormat FAPI_DATE_FORMAT = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssX", Locale.ENGLISH); //2018-07-21T00:56:35Z
     private final static String SUCCESS_RESPONSE_ENVELOPE = "{\"response\":{\"code\":\"SUCCESS\",\"data\":%s}})";
+    private final static String ACCEPTED_RESPONSE_ENVELOPE = "{\"response\":{\"code\":\"ACCEPTED\",\"data\":%s}}";
 
     private final static String PROJECT_ID = "4bca2a7b8";
     private final static String FILE_URI = "file_uri.json";
+    private final static String UPLOAD_UID = "0f3c5a7e9b1d4f6a8c2e4b6d8f0a1c3e";
 
     private MockWebServer mockWebServer;
     private FilesApi filesApi;
@@ -366,6 +373,199 @@ public class FilesApiTest
 
         RecordedRequest recordedRequest = mockWebServer.takeRequest();
         assertEquals("POST", recordedRequest.getMethod());
+    }
+
+    @Test
+    public void testCreateUpload() throws Exception
+    {
+        // language=JSON
+        String createUploadResponseBody = "{\n" +
+            "    \"uploadUid\": \"" + UPLOAD_UID + "\",\n" +
+            "    \"file\": {\n" +
+            "        \"fileUri\": \"" + FILE_URI + "\",\n" +
+            "        \"fileType\": \"json\"\n" +
+            "    }\n" +
+            "}";
+
+        assignResponse(202, String.format(ACCEPTED_RESPONSE_ENVELOPE, createUploadResponseBody));
+
+        Map<String, String> directives = new HashMap<>();
+        directives.put("smartling.dir.name", "dirValue");
+
+        UploadResponse uploadResponse = filesApi.createUpload(PROJECT_ID, UploadFilePTO.builder()
+            .fileType(JSON)
+            .fileUri(FILE_URI)
+            .file(new ByteArrayInputStream("{\"field\":\"value\"}".getBytes()))
+            .directives(directives)
+            .build());
+
+        assertEquals(UPLOAD_UID, uploadResponse.getUploadUid());
+        assertNull(uploadResponse.getStatus());
+        assertEquals(FILE_URI, uploadResponse.getFile().getFileUri());
+        assertNull(uploadResponse.getFile().getFileUid());
+        assertEquals("json", uploadResponse.getFile().getFileType());
+
+        RecordedRequest recordedRequest = mockWebServer.takeRequest();
+        assertEquals("POST", recordedRequest.getMethod());
+        assertEquals("/files-api/v2/projects/" + PROJECT_ID + "/file/uploads", recordedRequest.getPath());
+        assertTrue(recordedRequest.getHeader(HttpHeaders.CONTENT_TYPE).startsWith(MediaType.MULTIPART_FORM_DATA));
+
+        String body = recordedRequest.getBody().readUtf8();
+        assertTrue(body.contains("name=\"fileUri\""));
+        assertTrue(body.contains(FILE_URI));
+        assertTrue(body.contains("name=\"fileType\""));
+        assertTrue(body.contains("name=\"smartling.dir.name\""));
+        assertTrue(body.contains("dirValue"));
+        assertTrue(body.contains("{\"field\":\"value\"}"));
+    }
+
+    @Test
+    public void testCreateUploadPdf() throws Exception
+    {
+        // language=JSON
+        String createUploadResponseBody = "{\n" +
+            "    \"uploadUid\": \"" + UPLOAD_UID + "\",\n" +
+            "    \"file\": {\n" +
+            "        \"fileUri\": \"guide.pdf.docx\",\n" +
+            "        \"fileUid\": \"4c3ad1e8a7f2\",\n" +
+            "        \"fileType\": \"docx\"\n" +
+            "    }\n" +
+            "}";
+
+        assignResponse(202, String.format(ACCEPTED_RESPONSE_ENVELOPE, createUploadResponseBody));
+
+        UploadResponse uploadResponse = filesApi.createUpload(PROJECT_ID, UploadFilePTO.builder()
+            .fileType(FileType.PDF)
+            .fileUri("guide.pdf")
+            .file(new ByteArrayInputStream("%PDF-1.7".getBytes()))
+            .build());
+
+        assertEquals(UPLOAD_UID, uploadResponse.getUploadUid());
+        assertEquals("guide.pdf.docx", uploadResponse.getFile().getFileUri());
+        assertEquals("4c3ad1e8a7f2", uploadResponse.getFile().getFileUid());
+        assertEquals("docx", uploadResponse.getFile().getFileType());
+    }
+
+    @Test
+    public void testGetUploadInProgress() throws Exception
+    {
+        // language=JSON
+        String getUploadResponseBody = "{\n" +
+            "    \"uploadUid\": \"" + UPLOAD_UID + "\",\n" +
+            "    \"status\": \"IN_PROGRESS\",\n" +
+            "    \"createdDate\": \"2026-12-10T10:15:30Z\",\n" +
+            "    \"file\": {\n" +
+            "        \"fileUri\": \"" + FILE_URI + "\",\n" +
+            "        \"fileType\": \"json\"\n" +
+            "    }\n" +
+            "}";
+
+        assignResponse(200, String.format(SUCCESS_RESPONSE_ENVELOPE, getUploadResponseBody));
+
+        UploadResponse uploadResponse = filesApi.getUpload(PROJECT_ID, UPLOAD_UID);
+
+        assertEquals(UPLOAD_UID, uploadResponse.getUploadUid());
+        assertEquals(UploadStatus.IN_PROGRESS, uploadResponse.getStatus());
+        assertEquals(date("2026-12-10T10:15:30Z"), uploadResponse.getCreatedDate());
+        assertNull(uploadResponse.getProcessedDate());
+        assertNull(uploadResponse.getPreviousVersionKept());
+        assertNull(uploadResponse.getError());
+        assertEquals(FILE_URI, uploadResponse.getFile().getFileUri());
+        assertNull(uploadResponse.getFile().getFileUid());
+        assertNull(uploadResponse.getFile().getDirectives());
+
+        RecordedRequest recordedRequest = mockWebServer.takeRequest();
+        assertEquals("GET", recordedRequest.getMethod());
+        assertEquals("/files-api/v2/projects/" + PROJECT_ID + "/file/uploads/" + UPLOAD_UID, recordedRequest.getPath());
+    }
+
+    @Test
+    public void testGetUploadSucceeded() throws Exception
+    {
+        // language=JSON
+        String getUploadResponseBody = "{\n" +
+            "    \"uploadUid\": \"" + UPLOAD_UID + "\",\n" +
+            "    \"status\": \"SUCCEEDED\",\n" +
+            "    \"createdDate\": \"2026-12-10T10:15:30Z\",\n" +
+            "    \"processedDate\": \"2026-12-10T10:16:05Z\",\n" +
+            "    \"file\": {\n" +
+            "        \"fileUri\": \"" + FILE_URI + "\",\n" +
+            "        \"fileUid\": \"4c3ad1e8a7f2\",\n" +
+            "        \"fileType\": \"json\",\n" +
+            "        \"directives\": {\n" +
+            "            \"smartling.dir.name\": \"dirValue\"\n" +
+            "        }\n" +
+            "    }\n" +
+            "}";
+
+        assignResponse(200, String.format(SUCCESS_RESPONSE_ENVELOPE, getUploadResponseBody));
+
+        UploadResponse uploadResponse = filesApi.getUpload(PROJECT_ID, UPLOAD_UID);
+
+        assertEquals(UploadStatus.SUCCEEDED, uploadResponse.getStatus());
+        assertEquals(date("2026-12-10T10:15:30Z"), uploadResponse.getCreatedDate());
+        assertEquals(date("2026-12-10T10:16:05Z"), uploadResponse.getProcessedDate());
+        assertNull(uploadResponse.getError());
+        assertEquals("4c3ad1e8a7f2", uploadResponse.getFile().getFileUid());
+        assertEquals("dirValue", uploadResponse.getFile().getDirectives().get("smartling.dir.name"));
+    }
+
+    @Test
+    public void testGetUploadFailed() throws Exception
+    {
+        // language=JSON
+        String getUploadResponseBody = "{\n" +
+            "    \"uploadUid\": \"" + UPLOAD_UID + "\",\n" +
+            "    \"status\": \"FAILED\",\n" +
+            "    \"createdDate\": \"2026-12-10T10:15:30Z\",\n" +
+            "    \"processedDate\": \"2026-12-10T10:16:05Z\",\n" +
+            "    \"previousVersionKept\": true,\n" +
+            "    \"error\": {\n" +
+            "        \"key\": \"parse.error\",\n" +
+            "        \"message\": \"Unexpected character at line 1\",\n" +
+            "        \"details\": null\n" +
+            "    },\n" +
+            "    \"file\": {\n" +
+            "        \"fileUri\": \"" + FILE_URI + "\",\n" +
+            "        \"fileUid\": \"4c3ad1e8a7f2\",\n" +
+            "        \"fileType\": \"json\"\n" +
+            "    }\n" +
+            "}";
+
+        assignResponse(200, String.format(SUCCESS_RESPONSE_ENVELOPE, getUploadResponseBody));
+
+        UploadResponse uploadResponse = filesApi.getUpload(PROJECT_ID, UPLOAD_UID);
+
+        assertEquals(UploadStatus.FAILED, uploadResponse.getStatus());
+        assertEquals(date("2026-12-10T10:16:05Z"), uploadResponse.getProcessedDate());
+        assertEquals(Boolean.TRUE, uploadResponse.getPreviousVersionKept());
+        assertEquals("parse.error", uploadResponse.getError().getKey());
+        assertEquals("Unexpected character at line 1", uploadResponse.getError().getMessage());
+        assertNull(uploadResponse.getError().getDetails());
+        assertNull(uploadResponse.getFile().getDirectives());
+    }
+
+    @Test
+    public void testGetUploadNotFound()
+    {
+        // language=JSON
+        String errorResponseBody = "{\"response\":{\"code\":\"VALIDATION_ERROR\",\"errors\":[{" +
+            "\"key\":\"upload.not.found\"," +
+            "\"message\":\"Upload not found\"," +
+            "\"details\":{\"field\":\"uploadUid\"}" +
+            "}]}}";
+
+        assignResponse(400, errorResponseBody);
+
+        try
+        {
+            filesApi.getUpload(PROJECT_ID, UPLOAD_UID);
+            fail("UploadNotFoundException expected");
+        }
+        catch (UploadNotFoundException e)
+        {
+            assertEquals(400, e.getStatus());
+        }
     }
 
     @Test
