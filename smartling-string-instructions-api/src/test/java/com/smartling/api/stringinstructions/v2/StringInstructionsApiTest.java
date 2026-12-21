@@ -60,7 +60,13 @@ public class StringInstructionsApiTest
     }
 
     @Test
-    public void bulkCreateInstructionsSendsCommandAndReturnsEmptyData() throws Exception
+    public void testGetApiClass()
+    {
+        assertEquals(StringInstructionsApi.class, new StringInstructionsApiFactory().getApiClass());
+    }
+
+    @Test
+    public void testBulkCreateInstructions() throws Exception
     {
         assignResponse(HttpStatus.SC_OK, EMPTY_SUCCESS_RESPONSE);
         final BulkCreateInstructionsCommandPTO command =
@@ -79,7 +85,7 @@ public class StringInstructionsApiTest
     }
 
     @Test
-    public void bulkCreateInstructionsThrowsValidationErrorOnBadRequest()
+    public void testBulkCreateInstructionsValidationError()
     {
         assignResponse(HttpStatus.SC_BAD_REQUEST, VALIDATION_ERROR_RESPONSE);
         final BulkCreateInstructionsCommandPTO command =

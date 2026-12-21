@@ -1,41 +1,23 @@
 package com.smartling.api.stringinstructions.v2.pto;
 
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
 import java.util.List;
 
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
 public class BulkCreateInstructionsCommandPTO
 {
+    /**
+     * Hashcodes of the source strings to add the instruction to. At least 1, at most 1000.
+     */
     private List<String> stringHashcodes;
+
+    /**
+     * Instruction text. Must not be blank; at most 5000 characters.
+     */
     private String instructionText;
-
-    public BulkCreateInstructionsCommandPTO()
-    {
-    }
-
-    public BulkCreateInstructionsCommandPTO(List<String> stringHashcodes, String instructionText)
-    {
-        this.stringHashcodes = stringHashcodes;
-        this.instructionText = instructionText;
-    }
-
-    public List<String> getStringHashcodes()
-    {
-        return stringHashcodes;
-    }
-
-    public BulkCreateInstructionsCommandPTO setStringHashcodes(List<String> stringHashcodes)
-    {
-        this.stringHashcodes = stringHashcodes;
-        return this;
-    }
-
-    public String getInstructionText()
-    {
-        return instructionText;
-    }
-
-    public BulkCreateInstructionsCommandPTO setInstructionText(String instructionText)
-    {
-        this.instructionText = instructionText;
-        return this;
-    }
 }
