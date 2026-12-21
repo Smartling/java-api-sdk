@@ -4,6 +4,7 @@ import com.smartling.api.strings.v2.pto.AsyncStatusResponsePTO;
 import com.smartling.api.strings.v2.pto.CreatedStringsListPTO;
 import com.smartling.api.strings.v2.pto.GetSourceStringsCommandPTO;
 import com.smartling.api.strings.v2.pto.InstructionPTO;
+import com.smartling.api.strings.v2.pto.InstructionType;
 import com.smartling.api.strings.v2.pto.SourceStringListPTO;
 import com.smartling.api.strings.v2.pto.StringInstructionsCommandPTO;
 import com.smartling.api.strings.v2.pto.StringInstructionsPTO;
@@ -289,7 +290,7 @@ public class StringsApiTest
         assignResponse(HttpStatus.SC_OK, STRING_INSTRUCTIONS);
         StringInstructionsCommandPTO command = new StringInstructionsCommandPTO(Collections.singletonList(INSTRUCTIONS_HASHCODE), true);
         InstructionPTO documentInstruction = InstructionPTO.builder()
-            .type("DOCUMENT_INSTRUCTION")
+            .type(InstructionType.DOCUMENT_INSTRUCTION)
             .createdDate(Date.from(Instant.parse("2022-06-10T11:50:29Z")))
             .text("Instruction from source file")
             .contentFileUri("original.yaml")
@@ -303,7 +304,7 @@ public class StringsApiTest
             .build();
         InstructionPTO stringInstruction = InstructionPTO.builder()
             .uid("398435541")
-            .type("STRING_INSTRUCTION")
+            .type(InstructionType.STRING_INSTRUCTION)
             .createdDate(Date.from(Instant.parse("2022-06-11T08:00:00Z")))
             .modifiedDate(Date.from(Instant.parse("2022-06-12T09:30:00Z")))
             .text("Keep this short - it is a button label")

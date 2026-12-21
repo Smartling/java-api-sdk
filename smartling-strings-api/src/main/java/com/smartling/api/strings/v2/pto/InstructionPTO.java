@@ -17,11 +17,7 @@ public class InstructionPTO
      * Unique identifier. {@code null} for instructions derived from file directives.
      */
     private String uid;
-    /**
-     * Instruction source type, for example {@code STRING_INSTRUCTION} (manually added to the string)
-     * or {@code DOCUMENT_INSTRUCTION} (inherited from a source file directive).
-     */
-    private String type;
+    private InstructionType type;
     private Date createdDate;
     private Date modifiedDate;
     /**
@@ -29,7 +25,7 @@ public class InstructionPTO
      */
     private String text;
     /**
-     * Source file URI. Present only for the {@code DOCUMENT_INSTRUCTION} type.
+     * Source file URI. Present only for {@link InstructionType#DOCUMENT_INSTRUCTION}.
      */
     private String contentFileUri;
     private String attachmentUrl;
