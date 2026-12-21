@@ -4,6 +4,8 @@ import com.smartling.api.strings.v2.pto.AsyncStatusResponsePTO;
 import com.smartling.api.strings.v2.pto.CreatedStringsListPTO;
 import com.smartling.api.strings.v2.pto.GetSourceStringsCommandPTO;
 import com.smartling.api.strings.v2.pto.SourceStringListPTO;
+import com.smartling.api.strings.v2.pto.StringInstructionsCommandPTO;
+import com.smartling.api.strings.v2.pto.StringInstructionsPTO;
 import com.smartling.api.strings.v2.pto.StringsCreationPTO;
 import com.smartling.api.strings.v2.pto.TranslationsCommandPTO;
 import com.smartling.api.strings.v2.pto.TranslationsPTO;
@@ -46,4 +48,20 @@ public interface StringsApi extends AutoCloseable
     @POST
     @Path("/projects/{projectUid}/translations")
     ListResponse<TranslationsPTO> getTranslationsPost(@PathParam("projectUid") String projectUid, TranslationsCommandPTO translationsCommand);
+
+    /**
+     * Returns translator instructions for strings identified by their hashcodes.
+     *
+     * <p>
+     *     The response includes both manually added string-level instructions and
+     *     instructions inherited from source file directives.
+     * </p>
+     *
+     * @param projectUid the project identifier
+     * @param command    the hashcodes of the strings (at most 1000) and the deduplication flag
+     * @return the instructions of each requested string
+     */
+    @POST
+    @Path("/projects/{projectUid}/string-instructions")
+    ListResponse<StringInstructionsPTO> getStringInstructions(@PathParam("projectUid") String projectUid, StringInstructionsCommandPTO command);
 }
