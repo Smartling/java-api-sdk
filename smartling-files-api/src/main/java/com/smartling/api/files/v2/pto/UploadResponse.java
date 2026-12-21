@@ -1,5 +1,6 @@
 package com.smartling.api.files.v2.pto;
 
+import com.smartling.api.v2.response.Error;
 import com.smartling.api.v2.response.ResponseData;
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -31,7 +32,8 @@ public class UploadResponse implements ResponseData
     private Boolean previousVersionKept;
     /**
      * Present when the upload has {@link UploadStatus#FAILED}.
+     * Known keys: {@code parse.error}, {@code file.no.strings}, {@code file.processing.failed}.
      */
-    private UploadErrorPTO error;
+    private Error error;
     private UploadFileInfoPTO file;
 }
