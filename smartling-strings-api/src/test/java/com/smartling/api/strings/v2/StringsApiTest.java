@@ -3,7 +3,11 @@ package com.smartling.api.strings.v2;
 import com.smartling.api.strings.v2.pto.AsyncStatusResponsePTO;
 import com.smartling.api.strings.v2.pto.CreatedStringsListPTO;
 import com.smartling.api.strings.v2.pto.GetSourceStringsCommandPTO;
+import com.smartling.api.strings.v2.pto.InstructionPTO;
+import com.smartling.api.strings.v2.pto.InstructionType;
 import com.smartling.api.strings.v2.pto.SourceStringListPTO;
+import com.smartling.api.strings.v2.pto.StringInstructionsCommandPTO;
+import com.smartling.api.strings.v2.pto.StringInstructionsPTO;
 import com.smartling.api.strings.v2.pto.StringsCreationPTO;
 import com.smartling.api.strings.v2.pto.TranslationsCommandPTO;
 import com.smartling.api.strings.v2.pto.TranslationsPTO;
@@ -20,6 +24,10 @@ import org.junit.Before;
 import org.junit.Test;
 
 import javax.ws.rs.core.HttpHeaders;
+import java.time.Instant;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.Date;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
@@ -121,6 +129,49 @@ public class StringsApiTest
         + "        }"
         + "      ],"
         + "      \"totalCount\": 0"
+        + "    }"
+        + "  }"
+        + "}";
+
+    private static final String INSTRUCTIONS_HASHCODE = "c603a7336704eddcd5bba0bc955245da";
+    private static final String STRING_INSTRUCTIONS =
+        "{"
+        + "  \"response\": {"
+        + "    \"code\": \"SUCCESS\","
+        + "    \"data\": {"
+        + "      \"totalCount\": 1,"
+        + "      \"items\": ["
+        + "        {"
+        + "          \"hashcode\": \"" + INSTRUCTIONS_HASHCODE + "\","
+        + "          \"instructions\": ["
+        + "            {"
+        + "              \"uid\": null,"
+        + "              \"type\": \"DOCUMENT_INSTRUCTION\","
+        + "              \"createdDate\": \"2022-06-10T11:50:29Z\","
+        + "              \"text\": \"Instruction from source file\","
+        + "              \"contentFileUri\": \"original.yaml\","
+        + "              \"attachmentUrl\": \"/api/translations/instructions/file?fileUri=original.yaml\","
+        + "              \"attachmentUri\": \"2.txt\","
+        + "              \"attachmentContentType\": \"text/plain\","
+        + "              \"userUid\": \"1776b16b6542\","
+        + "              \"editable\": false,"
+        + "              \"label\": \"Document instruction\","
+        + "              \"enabled\": true"
+        + "            },"
+        + "            {"
+        + "              \"uid\": \"398435541\","
+        + "              \"type\": \"STRING_INSTRUCTION\","
+        + "              \"createdDate\": \"2022-06-11T08:00:00Z\","
+        + "              \"modifiedDate\": \"2022-06-12T09:30:00Z\","
+        + "              \"text\": \"Keep this short - it is a button label\","
+        + "              \"userUid\": \"1776b16b6542\","
+        + "              \"editable\": true,"
+        + "              \"enabled\": true,"
+        + "              \"modifiedByUserUid\": \"2887c27c7653\""
+        + "            }"
+        + "          ]"
+        + "        }"
+        + "      ]"
         + "    }"
         + "  }"
         + "}";
@@ -231,5 +282,68 @@ public class StringsApiTest
         RecordedRequest request = mockWebServer.takeRequest();
         assertEquals("POST", request.getMethod());
         assertTrue(request.getPath().contains("/projects/" + PROJECT_UID + "/translations"));
+    }
+
+    @Test
+    public void testGetStringInstructions() throws Exception
+    {
+        assignResponse(HttpStatus.SC_OK, STRING_INSTRUCTIONS);
+        StringInstructionsCommandPTO command = new StringInstructionsCommandPTO(Collections.singletonList(INSTRUCTIONS_HASHCODE), true);
+        InstructionPTO documentInstruction = InstructionPTO.builder()
+            .type(InstructionType.DOCUMENT_INSTRUCTION)
+            .createdDate(Date.from(Instant.parse("2022-06-10T11:50:29Z")))
+            .text("Instruction from source file")
+            .contentFileUri("original.yaml")
+            .attachmentUrl("/api/translations/instructions/file?fileUri=original.yaml")
+            .attachmentUri("2.txt")
+            .attachmentContentType("text/plain")
+            .userUid("1776b16b6542")
+            .editable(false)
+            .label("Document instruction")
+            .enabled(true)
+            .build();
+        InstructionPTO stringInstruction = InstructionPTO.builder()
+            .uid("398435541")
+            .type(InstructionType.STRING_INSTRUCTION)
+            .createdDate(Date.from(Instant.parse("2022-06-11T08:00:00Z")))
+            .modifiedDate(Date.from(Instant.parse("2022-06-12T09:30:00Z")))
+            .text("Keep this short - it is a button label")
+            .userUid("1776b16b6542")
+            .editable(true)
+            .enabled(true)
+            .modifiedByUserUid("2887c27c7653")
+            .build();
+        StringInstructionsPTO expected = new StringInstructionsPTO(INSTRUCTIONS_HASHCODE, Arrays.asList(documentInstruction, stringInstruction));
+
+        ListResponse<StringInstructionsPTO> result = stringsApi.getStringInstructions(PROJECT_UID, command);
+
+        RecordedRequest request = mockWebServer.takeRequest();
+        assertEquals("POST", request.getMethod());
+        assertEquals("/strings-api/v2/projects/" + PROJECT_UID + "/string-instructions", request.getPath());
+        assertEquals(
+            "{\"hashcodes\":[\"" + INSTRUCTIONS_HASHCODE + "\"],\"excludeDuplicatedStringInstructions\":true}",
+            request.getBody().readUtf8()
+        );
+        assertEquals(1, result.getTotalCount());
+        assertEquals(Collections.singletonList(expected), result.getItems());
+    }
+
+    @Test
+    public void testGetStringInstructionsWithUnknownType() throws Exception
+    {
+        assignResponse(HttpStatus.SC_OK,
+            "{\"response\":{\"code\":\"SUCCESS\",\"data\":{\"totalCount\":1,\"items\":["
+                + "{\"hashcode\":\"" + INSTRUCTIONS_HASHCODE + "\",\"instructions\":[{\"type\":\"NEW_TYPE\",\"text\":\"New instruction\"}]}"
+                + "]}}}");
+        StringInstructionsCommandPTO command = new StringInstructionsCommandPTO(Collections.singletonList(INSTRUCTIONS_HASHCODE), true);
+        InstructionPTO instruction = InstructionPTO.builder()
+            .type("NEW_TYPE")
+            .text("New instruction")
+            .build();
+        StringInstructionsPTO expected = new StringInstructionsPTO(INSTRUCTIONS_HASHCODE, Collections.singletonList(instruction));
+
+        ListResponse<StringInstructionsPTO> result = stringsApi.getStringInstructions(PROJECT_UID, command);
+
+        assertEquals(Collections.singletonList(expected), result.getItems());
     }
 }
