@@ -17,7 +17,10 @@ public class InstructionPTO
      * Unique identifier. {@code null} for instructions derived from file directives.
      */
     private String uid;
-    private InstructionType type;
+    /**
+     * Instruction source type. Known values are declared in {@link InstructionType}.
+     */
+    private String type;
     private Date createdDate;
     private Date modifiedDate;
     /**

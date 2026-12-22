@@ -327,4 +327,23 @@ public class StringsApiTest
         assertEquals(1, result.getTotalCount());
         assertEquals(Collections.singletonList(expected), result.getItems());
     }
+
+    @Test
+    public void testGetStringInstructionsWithUnknownType() throws Exception
+    {
+        assignResponse(HttpStatus.SC_OK,
+            "{\"response\":{\"code\":\"SUCCESS\",\"data\":{\"totalCount\":1,\"items\":["
+                + "{\"hashcode\":\"" + INSTRUCTIONS_HASHCODE + "\",\"instructions\":[{\"type\":\"NEW_TYPE\",\"text\":\"New instruction\"}]}"
+                + "]}}}");
+        StringInstructionsCommandPTO command = new StringInstructionsCommandPTO(Collections.singletonList(INSTRUCTIONS_HASHCODE), true);
+        InstructionPTO instruction = InstructionPTO.builder()
+            .type("NEW_TYPE")
+            .text("New instruction")
+            .build();
+        StringInstructionsPTO expected = new StringInstructionsPTO(INSTRUCTIONS_HASHCODE, Collections.singletonList(instruction));
+
+        ListResponse<StringInstructionsPTO> result = stringsApi.getStringInstructions(PROJECT_UID, command);
+
+        assertEquals(Collections.singletonList(expected), result.getItems());
+    }
 }
