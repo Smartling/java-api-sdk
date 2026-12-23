@@ -20,6 +20,7 @@ import com.smartling.api.files.v2.pto.RecentlyPublishedFileItemPTO;
 import com.smartling.api.files.v2.pto.RenameFilePto;
 import com.smartling.api.files.v2.pto.UploadFilePTO;
 import com.smartling.api.files.v2.pto.UploadFileResponse;
+import com.smartling.api.files.v2.pto.UploadResponse;
 import com.smartling.api.files.v2.resteasy.ext.TranslatedFileMultipart;
 import com.smartling.api.v2.client.exception.server.DetailedErrorMessage;
 import com.smartling.api.v2.response.EmptyData;
@@ -50,6 +51,27 @@ public interface FilesApi extends AutoCloseable
     @Path("/files-api/v2/projects/{projectId}/file")
     @Consumes(MULTIPART_FORM_DATA)
     UploadFileResponse uploadFile(@PathParam("projectId") String projectId, @MultipartForm UploadFilePTO uploadFilePTO);
+
+    /**
+     * Uploads a file asynchronously: accepts the same parameters as {@link #uploadFile}, answers before the file is processed.
+     * Poll {@link #getUpload} with the returned {@code uploadUid} until the status is not {@link com.smartling.api.files.v2.pto.UploadStatus#IN_PROGRESS}.
+     * For a PDF the returned file is the converted {@code .docx} file ({@code <fileUri>.docx}, type {@code docx}).
+     *
+     * @return {@code uploadUid} and the file; {@code status} is not set
+     */
+    @POST
+    @Path("/files-api/v2/projects/{projectId}/file/uploads")
+    @Consumes(MULTIPART_FORM_DATA)
+    UploadResponse createUpload(@PathParam("projectId") String projectId, @MultipartForm UploadFilePTO uploadFilePTO);
+
+    /**
+     * Returns the state of an upload started by {@link #createUpload}.
+     *
+     * @throws com.smartling.api.files.v2.exceptions.UploadNotFoundException if the upload is unknown, expired or not accessible
+     */
+    @GET
+    @Path("/files-api/v2/projects/{projectId}/file/uploads/{uploadUid}")
+    UploadResponse getUpload(@PathParam("projectId") String projectId, @PathParam("uploadUid") String uploadUid);
 
     @GET
     @Path("/files-api/v2/projects/{projectId}/file")

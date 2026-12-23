@@ -6,13 +6,13 @@ import com.smartling.api.v2.response.Error;
 import com.smartling.api.v2.response.ErrorResponse;
 
 import javax.ws.rs.core.Response;
-import java.util.Objects;
 
 import static com.smartling.api.v2.response.ResponseCode.VALIDATION_ERROR;
 
 public class FilesApiExceptionMapper extends DefaultRestApiExceptionMapper
 {
     private static final String KEY_FILE_NOT_FOUND = "file.not.found";
+    private static final String KEY_UPLOAD_NOT_FOUND = "upload.not.found";
     private static final String KEY_PARSE_ERROR = "parse.error";
     private static final String MSG_NO_SOURCE_STRINGS_FOUND_ERROR = "No source strings found;";
 
@@ -28,12 +28,17 @@ public class FilesApiExceptionMapper extends DefaultRestApiExceptionMapper
 
         for (Error error : errorResponse.getErrors())
         {
-            if (Objects.equals(error.getKey(), KEY_FILE_NOT_FOUND))
+            if (KEY_FILE_NOT_FOUND.equals(error.getKey()))
             {
                 return new FileNotFoundException(throwable, response, errorResponse);
             }
 
-            if (Objects.equals(error.getKey(), KEY_PARSE_ERROR)
+            if (KEY_UPLOAD_NOT_FOUND.equals(error.getKey()))
+            {
+                return new UploadNotFoundException(throwable, response, errorResponse);
+            }
+
+            if (KEY_PARSE_ERROR.equals(error.getKey())
                 && error.getMessage() != null
                 && error.getMessage().contains(MSG_NO_SOURCE_STRINGS_FOUND_ERROR))
             {

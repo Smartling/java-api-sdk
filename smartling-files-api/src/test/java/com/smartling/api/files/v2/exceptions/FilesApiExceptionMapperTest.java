@@ -58,4 +58,14 @@ public class FilesApiExceptionMapperTest
         RestApiRuntimeException ex = exceptionMapper.toException(throwable, response, errorResponse);
         assertTrue(ex instanceof NoSourceStringsFoundException);
     }
+
+    @Test
+    public void testCreateUploadNotFoundException() throws Exception
+    {
+        Error error = new Error("upload.not.found", "Upload not found");
+        when(errorResponse.getErrors()).thenReturn(Collections.singletonList(error));
+
+        RestApiRuntimeException ex = exceptionMapper.toException(throwable, response, errorResponse);
+        assertTrue(ex instanceof UploadNotFoundException);
+    }
 }
